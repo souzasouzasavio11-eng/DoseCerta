@@ -19,7 +19,10 @@ jobs:
         run: unzip -q DoseCerta.zip -d extracted
 
       - name: Conferir estrutura
-        run: test -f extracted/package.json
+        run: |
+          test -f extracted/package.json
+          test -f extracted/src/main.js
+          test -f extracted/scripts/setup-android-alarm.sh
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -37,7 +40,7 @@ jobs:
         with:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
-          packages: 'platform-tools'
+          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
 
       - name: Instalar dependências
         working-directory: extracted
@@ -116,8 +119,8 @@ jobs:
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           root = Path("android/app/src/main/res")
           for density, size in sizes.items():
-              scale_factor = 4
-              side = size * scale_factor
+              factor = 4
+              side = size * factor
               scale = side / 108
               background = Image.new("RGBA", (side, side), "#000000")
               symbol = Image.new("RGBA", (side, side), (0, 0, 0, 0))
@@ -148,13 +151,11 @@ jobs:
           if not match:
               raise SystemExit("Tag <application> não encontrada no AndroidManifest.xml")
           tag = match.group(0)
-          attrs = {
+          for name, value in {
               "icon": "@mipmap/ic_launcher",
               "roundIcon": "@mipmap/ic_launcher_round",
-          }
-          for name, value in attrs.items():
-              pattern = rf'\s+android:{name}="[^"]*"'
-              tag = re.sub(pattern, "", tag)
+          }.items():
+              tag = re.sub(rf'\s+android:{name}="[^"]*"', "", tag)
               tag = tag[:-1] + f' android:{name}="{value}">'
           manifest.write_text(text[:match.start()] + tag + text[match.end():])
           PY
