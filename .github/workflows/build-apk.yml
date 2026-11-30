@@ -57,7 +57,7 @@ jobs:
       - name: Configurar camada nativa do alarme persistente
         working-directory: extracted
         run: bash scripts/setup-android-alarm.sh
-
+        
       - name: Sincronizar Capacitor
         working-directory: extracted
         run: npx cap sync android
