@@ -35,20 +35,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
-          packages: ''
-
-      - name: Instalar componentes do Android
-        run: |
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
 
       - name: Instalar dependências
         working-directory: extracted
@@ -74,6 +66,7 @@ jobs:
         working-directory: extracted
         run: |
           mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/drawable-anydpi-v24
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/values
           python3 -m pip install --break-system-packages pillow
@@ -99,6 +92,11 @@ jobs:
               </group>
           </vector>
           XML
+
+          # Capacitor cria outro foreground em drawable-anydpi-v24.
+          # Essa pasta tem prioridade no Android 14; substituímos o robô por nossa cápsula.
+          cp android/app/src/main/res/drawable/ic_launcher_foreground.xml \
+             android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
 
           cat > android/app/src/main/res/values/ic_launcher_background.xml <<'XML'
           <resources>
@@ -167,6 +165,12 @@ jobs:
               tag = tag[:-1] + f' android:{name}="{value}">'
           manifest.write_text(text[:match.start()] + tag + text[match.end():])
           PY
+
+          echo "Conferindo ícone final:"
+          grep -n 'android:icon\|android:roundIcon' android/app/src/main/AndroidManifest.xml
+          grep -q 'strokeColor="#A6FF00"' android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          echo "Ícone da cápsula configurado e conferido."
 
       - name: Compilar APK
         working-directory: extracted/android
