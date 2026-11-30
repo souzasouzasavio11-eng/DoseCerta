@@ -40,7 +40,14 @@ jobs:
         with:
           accept-android-sdk-licenses: 'true'
           log-accepted-android-sdk-licenses: 'false'
-          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
+          packages: ''
+
+      - name: Instalar componentes do Android
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Instalar dependências
         working-directory: extracted
