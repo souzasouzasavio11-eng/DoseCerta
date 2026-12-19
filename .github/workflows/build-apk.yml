@@ -178,6 +178,29 @@ jobs:
           grep -q 'strokeColor="#A6FF00"' android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           echo "Ícone da cápsula configurado e conferido."
+          
+      - name: Conferir e salvar Manifest e Gradle finais
+        working-directory: extracted
+        run: |
+          mkdir -p diagnostico
+          cp android/app/src/main/AndroidManifest.xml diagnostico/AndroidManifest.xml
+          cp android/app/build.gradle diagnostico/app-build.gradle
+          [ -f android/build.gradle ] && cp android/build.gradle diagnostico/root-build.gradle || true
+          [ -f android/variables.gradle ] && cp android/variables.gradle diagnostico/variables.gradle || true
+          [ -f android/app/src/main/java/br/com/dosecerta/app/MainActivity.java ] && cp android/app/src/main/java/br/com/dosecerta/app/MainActivity.java diagnostico/MainActivity.java || true
+          echo "=== SDK / VERSOES ==="
+          grep -nE 'minSdk|targetSdk|compileSdk|applicationId' android/variables.gradle android/app/build.gradle || true
+          echo "=== RECEIVERS / PERMISSOES ==="
+          grep -nE 'DoseBootReceiver|BOOT_COMPLETED|SCHEDULE_EXACT_ALARM|USE_FULL_SCREEN_INTENT|FOREGROUND_SERVICE|POST_NOTIFICATIONS|RECEIVE_BOOT_COMPLETED|exported=' android/app/src/main/AndroidManifest.xml || true
+          ls -la android/app/src/main/java/br/com/dosecerta/app/
+
+      - name: Disponibilizar arquivos de diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoseCerta-diagnostico
+          path: extracted/diagnostico/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Configurar assinatura e compilar APKs
         working-directory: extracted/android
